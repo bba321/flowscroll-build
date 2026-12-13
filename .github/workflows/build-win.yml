@@ -1,0 +1,76 @@
+name: build-win
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: 下载源码
+        run: curl.exe -L -o src.zip "https://aka.doubaocdn.com/s/UcXPHlQQma"
+
+      - name: 解压
+        run: Expand-Archive -Path src.zip -DestinationPath . -Force
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装 uv
+        run: pip install uv
+
+      - name: 同步依赖
+        working-directory: FlowScroll
+        run: uv sync
+
+      - name: 安装 Nuitka
+        working-directory: FlowScroll
+        run: uv pip install Nuitka zstandard
+
+      - name: 编译 exe
+        working-directory: FlowScroll
+        run: >
+          uv run python -m nuitka
+          --assume-yes-for-downloads
+          --standalone
+          --onefile
+          --enable-plugin=pyside6
+          --include-qt-plugins=platforms,styles,imageformats
+          "--nofollow-import-to=PySide6.QtWebEngine*"
+          "--nofollow-import-to=PySide6.Qt3D*"
+          "--nofollow-import-to=PySide6.QtMultimedia*"
+          "--nofollow-import-to=PySide6.QtQuick*"
+          "--nofollow-import-to=PySide6.QtCharts*"
+          "--nofollow-import-to=PySide6.QtDataVisualization*"
+          "--nofollow-import-to=PySide6.QtSql*"
+          "--nofollow-import-to=PySide6.QtTest*"
+          "--nofollow-import-to=PySide6.QtPdf*"
+          "--windows-console-mode=disable"
+          --include-data-files=main.py=main.py
+          --include-data-dir=FlowScroll/resources=FlowScroll/resources
+          --include-data-dir=FlowScroll/locales=FlowScroll/locales
+          --output-dir=build_out
+          -o FlowScroll_Win_lite.exe
+          main.py
+
+      - name: 检查产物
+        working-directory: FlowScroll
+        run: |
+          Get-ChildItem build_out | Format-Table Name,Length
+          $size = (Get-Item build_out/FlowScroll_Win_lite.exe).Length
+          if ($size -lt 5000000) { throw "exe 体积异常: $size" }
+
+      - name: 发布公开下载
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.9.3-lite
+          name: FlowScroll 精简版 v1.9.3
+          body: 仅保留上下滚动的精简构建
+          files: FlowScroll/build_out/FlowScroll_Win_lite.exe
