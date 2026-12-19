@@ -13,7 +13,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: 下载源码
-        run: curl.exe -L -o src.zip "https://aka.doubaocdn.com/s/UcXPHlQQma"
+        run: curl.exe -L -o src.zip "https://aka.doubaocdn.com/s/CtHPF0UOOp"
 
       - name: 解压
         run: Expand-Archive -Path src.zip -DestinationPath . -Force
@@ -52,25 +52,25 @@ jobs:
           "--nofollow-import-to=PySide6.QtSql*"
           "--nofollow-import-to=PySide6.QtTest*"
           "--nofollow-import-to=PySide6.QtPdf*"
-          "--windows-console-mode=disable"
+          --windows-console-mode=disable
           --include-data-files=main.py=main.py
           --include-data-dir=FlowScroll/resources=FlowScroll/resources
           --include-data-dir=FlowScroll/locales=FlowScroll/locales
           --output-dir=build_out
-          -o FlowScroll_Win_lite.exe
+          -o FlowScroll_Win_lite_v2.exe
           main.py
 
       - name: 检查产物
         working-directory: FlowScroll
         run: |
           Get-ChildItem build_out | Format-Table Name,Length
-          $size = (Get-Item build_out/FlowScroll_Win_lite.exe).Length
+          $size = (Get-Item build_out/FlowScroll_Win_lite_v2.exe).Length
           if ($size -lt 5000000) { throw "exe 体积异常: $size" }
 
       - name: 发布公开下载
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.9.3-lite
-          name: FlowScroll 精简版 v1.9.3
-          body: 仅保留上下滚动的精简构建
-          files: FlowScroll/build_out/FlowScroll_Win_lite.exe
+          tag_name: v1.9.4-lite
+          name: FlowScroll 精简版 v2（v1.9.4）
+          body: 新增「滚动时鼠标悬停」：滚动期间指针固定在原地不动，移动鼠标仍按原曲线控制滚动方向与速度
+          files: FlowScroll/build_out/FlowScroll_Win_lite_v2.exe
